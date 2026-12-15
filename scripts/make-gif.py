@@ -1,6 +1,6 @@
 """把 record-demo.mjs 录下的帧合成 README 用的 GIF。
 
-用法：python scripts/make-gif.py [录制目录，默认 dist/rec] [输出目录，默认 docs]
+用法：python scripts/make-gif.py [en|zh，默认 en]    英文 → docs/，中文 → docs/zh/
 - 按真实时间重采样成固定帧率（录屏接口只在画面变化时出帧，静止时用上一帧补足时长）
 - 所有帧共用一套调色板，不抖动：画面不闪、文件也小
 - 相邻相同的帧合并成一帧、延长停留时间
@@ -13,8 +13,9 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 root = Path(__file__).resolve().parent.parent
-rec = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist' / 'rec'
-out = Path(sys.argv[2]) if len(sys.argv) > 2 else root / 'docs'
+lang = 'zh' if len(sys.argv) > 1 and sys.argv[1] == 'zh' else 'en'
+rec = root / 'dist' / 'rec' / lang
+out = root / 'docs' / ('zh' if lang == 'zh' else '')
 WIDTH = 880        # 输出宽度（README 正文大约这么宽）
 CROP_LEFT = 240    # 左边一大块空白裁掉，字能大一点
 FPS = 20

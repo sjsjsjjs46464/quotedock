@@ -2,8 +2,9 @@
   "manifest_version": 3,
   "name": "QuoteDock",
   "short_name": "QuoteDock",
-  "version": "0.3.0",
-  "description": "多条引用：在 AI 对话中选中文字即可引用多段内容，每条可写要求，发送后对话记录自动折叠得干净整洁。",
+  "version": "0.4.0",
+  "description": "__MSG_description__",
+  "default_locale": "en",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "scripting", "activeTab"],
   "optional_host_permissions": ["https://*/*", "http://*/*"],
@@ -16,7 +17,7 @@
   "commands": {
     "quote": {
       "suggested_key": { "default": "Alt+Q", "mac": "Alt+Q" },
-      "description": "引用选中的文字"
+      "description": "__MSG_quoteCommand__"
     }
   },
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },

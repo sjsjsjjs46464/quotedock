@@ -1,0 +1,8 @@
+{
+  "description": {
+    "message": "Quote multiple passages in any AI chat, each with its own note. Sent messages fold into tidy quote chips."
+  },
+  "quoteCommand": {
+    "message": "Quote the selected text"
+  }
+}

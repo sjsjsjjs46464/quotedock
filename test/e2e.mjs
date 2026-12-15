@@ -95,7 +95,7 @@ const inputText = () => evalJS(`(() => { const i = document.getElementById('inpu
 
 async function runMode(mode) {
   console.log(`\n===== 模式：${mode === 'ce' ? 'contenteditable（类 Gemini/ChatGPT）' : 'textarea'} =====`);
-  const url = pathToFileURL(resolve(here, 'demo.html')).href + '?mode=' + mode;
+  const url = pathToFileURL(resolve(here, 'demo.html')).href + '?qdlang=zh&mode=' + mode;
   await cdp('Page.navigate', { url });
   await sleep(800);
   check('脚本已加载', await evalJS('!!window.__quoteDockDebug'));
@@ -305,7 +305,7 @@ async function runMode(mode) {
 async function runHuman(mode) {
   console.log(`
 ===== 给人看的格式：${mode} =====`);
-  const url = pathToFileURL(resolve(here, 'demo.html')).href + '?mode=' + mode + '&qdformat=human';
+  const url = pathToFileURL(resolve(here, 'demo.html')).href + '?qdlang=zh&mode=' + mode + '&qdformat=human';
   await cdp('Page.navigate', { url });
   await sleep(800);
   check('给人看模式已生效', (await state()).human === true);
@@ -340,6 +340,33 @@ async function runHuman(mode) {
   await shot(`human-${mode}`);
 }
 
+/** 英文界面（浏览器语言不是中文时）：按钮、占位、发给 AI 的格式都是英文，折叠照样能认 */
+async function runEnglish() {
+  console.log('\n===== 英文界面 =====');
+  await cdp('Page.navigate', { url: pathToFileURL(resolve(here, 'demo.html')).href + '?qdlang=en&mode=ce' });
+  await sleep(800);
+  await evalJS(`document.getElementById('input').focus()`);
+  await cdp('Input.insertText', { text: 'About ' });
+  await selectText('#ai1 p:nth-child(1)', '背景虚化越明显');
+  await key('Shift', 8, 'ShiftLeft', 16);
+  await sleep(100);
+  check('「引用」按钮是英文', (await shadowText('quotedock-ui')).includes('Quote'));
+  await key('q', 1, 'KeyQ', 81);
+  await sleep(200);
+  await cdp('Input.insertText', { text: 'why?' });
+  await key('Enter', 0, 'Enter', 13);
+  await sleep(700);
+  check('占位是〔Quote 1〕', (await inputText()) === 'About 〔Quote 1〕', await inputText());
+  const b = await evalJS(`(() => { const r = document.getElementById('send').getBoundingClientRect(); return { x: r.x + r.width/2, y: r.y + r.height/2 }; })()`);
+  await click(b.x, b.y);
+  await sleep(1500);
+  const msg = (await evalJS('window.__sent || []'))[0] || '';
+  check('英文格式', msg.includes('[Quote 1]') && msg.includes('[My message]') && msg.includes('(Context: ') && msg.includes('↳ why?') && msg.includes('〔Quote N〕'), msg.slice(0, 120));
+  const foldText = await shadowText('quotedock-fold');
+  check('英文消息也能折叠', foldText.includes('背景虚化越明显') && foldText.includes('“ Quote 1') && foldText.includes('Show original'), foldText.slice(0, 160));
+  console.log('—— 发送给 AI 的原文 ——\n' + msg);
+}
+
 try {
   let target;
   for (let i = 0; i < 50 && !target; i++) {
@@ -361,6 +388,7 @@ try {
   await runMode('ce');
   await runHuman('textarea');
   await runHuman('ce');
+  await runEnglish();
 } catch (e) {
   console.error('测试异常：', e); failures++;
 } finally {

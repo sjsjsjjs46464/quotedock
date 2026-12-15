@@ -1,6 +1,7 @@
 // 录 README 用的演示动图：无头 Edge 打开 test/showcase.html，用真实的鼠标、键盘事件走一遍流程，
 // 同时用 DevTools 的录屏接口（Page.startScreencast）抓下每一帧。每段存成一个文件夹，再由 make-gif.py 合成 GIF。
-// 零依赖（Node 22+）。用法：node scripts/record-demo.mjs [输出目录，默认 dist/rec] [浏览器路径]
+// 零依赖（Node 22+）。用法：node scripts/record-demo.mjs [en|zh，默认 en] [浏览器路径]
+// 英文版用 test/showcase-en.html、浏览器语言设成英文（插件界面跟着变英文），录到 dist/rec/en；中文版录到 dist/rec/zh。
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,13 +9,14 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = resolve(process.argv[2] || join(root, 'dist', 'rec'));
+const LANG = process.argv[2] === 'zh' ? 'zh' : 'en';
+const outDir = join(root, 'dist', 'rec', LANG);
 const browser = process.argv[3] || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const W = 1280, H = 700, PORT = 9335;
 const profile = mkdtempSync(join(process.env.QD_TMP || tmpdir(), 'qd-rec-'));
 // 无头窗口的边框占 30×95，第一次在 textarea 里打字后 Edge 还会多出一条 34px 的提示栏：窗口开大一点，让网页区域正好是 W×H；关掉翻译等提示条，免得录到一半网页区域变小
 const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-  '--no-first-run', '--disable-gpu', '--hide-scrollbars', '--disable-infobars', '--lang=zh-CN',
+  '--no-first-run', '--disable-gpu', '--hide-scrollbars', '--disable-infobars', `--lang=${LANG === 'zh' ? 'zh-CN' : 'en-US'}`,
   '--disable-features=Translate,TranslateUI,msEdgeTranslate,EdgeTranslate', `--window-size=${W + 30},${H + 95 + 34}`, 'about:blank'], { stdio: 'ignore' });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,6 +70,26 @@ async function key(k, mods = 0, code = k, keyCode = 0) {
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, modifiers: mods, windowsVirtualKeyCode: keyCode, text: k === 'Enter' ? '\r' : undefined });
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, modifiers: mods, windowsVirtualKeyCode: keyCode });
 }
+/** 每种语言的台词：要划的句子、要打的字、字幕 */
+const S = LANG === 'zh' ? {
+  page: 'showcase.html',
+  q1: '背景虚化越明显', n1: '原理是什么？要多大光圈才够？',
+  q2: '夜景建议配合三脚架使用低 ISO', n2: '没带三脚架怎么办？',
+  q3: '避免顶光造成黑眼圈', pre3: '另外', post3: '这个具体怎么打光？',
+  c1: '① 选中回答里的一句话，点「引用」', c2: '② 写下你对这句话的要求，回车保存', c3: '③ 可以连续引用好几段', c4: '点胶囊可以改要求',
+  c5: '打字打到一半想引用：输入框里会留下〔引用N〕', c6: '点一下〔引用N〕，跳回原文并高亮',
+  c7: '像平时一样回车发送，引用会自动整理好', c8: '对话里折叠成整洁的卡片，点「查看原文」能看到发给 AI 的全文',
+  mark: (n) => `〔引用${n}〕`,
+} : {
+  page: 'showcase-en.html',
+  q1: 'the stronger the background blur', n1: 'Why? How wide is wide enough?',
+  q2: 'use a tripod with a low ISO', n2: "What if I don't have a tripod?",
+  q3: 'avoid overhead light', pre3: ' Also, ', post3: ' — how should I set up the light?',
+  c1: '① Select a sentence in the answer and click “Quote”', c2: '② Add a note about it, press Enter to save', c3: '③ Quote as many passages as you like', c4: 'Click a chip to edit its note',
+  c5: 'Quote mid-sentence: a 〔Quote N〕 marker stays in the input', c6: 'Click 〔Quote N〕 to jump back to the source',
+  c7: 'Press Enter to send as usual — quotes are tidied up for you', c8: 'Sent messages fold into tidy chips; “Show original” reveals the full text',
+  mark: (n) => `〔Quote ${n}〕`,
+};
 const caption = (t) => evalJS(`window.__caption(${JSON.stringify(t)})`);
 
 /** 穿透 closed shadow root 找元素中心点 */
@@ -98,10 +120,10 @@ async function waitPoint(hostTag, selector, nth = 0) {
 }
 /** 输入框里第 n 个〔引用N〕的位置 */
 const markPoint = (n) => evalJS(`(() => {
-  const w = document.createTreeWalker(document.getElementById('input'), NodeFilter.SHOW_TEXT);
+  const w = document.createTreeWalker(document.getElementById('input'), NodeFilter.SHOW_TEXT), m = ${JSON.stringify(S.mark(n))};
   for (let t = w.nextNode(); t; t = w.nextNode()) {
-    const k = t.nodeValue.indexOf('〔引用${n}〕');
-    if (k >= 0) { const r = document.createRange(); r.setStart(t, k + 1); r.setEnd(t, k + 4); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
+    const k = t.nodeValue.indexOf(m);
+    if (k >= 0) { const r = document.createRange(); r.setStart(t, k + 1); r.setEnd(t, k + m.length - 1); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
   }
 })()`);
 
@@ -131,7 +153,7 @@ async function stopRec() {
   frames = null;
 }
 async function openPage() {
-  await cdp('Page.navigate', { url: pathToFileURL(join(root, 'test', 'showcase.html')).href });
+  await cdp('Page.navigate', { url: pathToFileURL(join(root, 'test', S.page)).href + '?qdlang=' + LANG });
   await sleep(900);
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mx, y: my });
 }
@@ -139,31 +161,31 @@ async function openPage() {
 async function sceneQuote() {
   await openPage();
   await startRec('1-quote');
-  await caption('① 选中回答里的一句话，点「引用」');
+  await caption(S.c1);
   await sleep(500);
-  await dragSelect('#p1', '背景虚化越明显');
+  await dragSelect('#p1', S.q1);
   await sleep(450);
   const b = await waitPoint('quotedock-ui', '.btn-quote');
   await click(b.x - 10, b.y, 450);
   await sleep(450);
-  await caption('② 写下你对这句话的要求，回车保存');
+  await caption(S.c2);
   await sleep(300);
-  await type('原理是什么？要多大光圈才够？');
+  await type(S.n1);
   await sleep(400);
   await key('Enter', 0, 'Enter', 13);
   await sleep(1300);
-  await caption('③ 可以连续引用好几段');
+  await caption(S.c3);
   await sleep(400);
-  await dragSelect('#p2', '夜景建议配合三脚架使用低 ISO');
+  await dragSelect('#p2', S.q2);
   await sleep(400);
   const b2 = await waitPoint('quotedock-ui', '.btn-quote');
   await click(b2.x - 10, b2.y, 450);
   await sleep(500);
-  await type('没带三脚架怎么办？');
+  await type(S.n2);
   await sleep(300);
   await key('Enter', 0, 'Enter', 13);
   await sleep(1300);
-  await caption('点胶囊可以改要求');
+  await caption(S.c4);
   const p = await waitPoint('quotedock-ui', '.pill', 0);
   await click(p.x, p.y, 700);
   await sleep(1500);
@@ -183,21 +205,21 @@ async function clickInputEnd(ms = 700) {
 async function sceneMark() {
   // 接着上一段的状态：引用栏里已有 2 条，输入框里有〔引用1〕〔引用2〕
   await startRec('2-inline');
-  await caption('打字打到一半想引用：输入框里会留下〔引用N〕');
+  await caption(S.c5);
   await clickInputEnd();
   await sleep(200);
-  await type('另外');
+  await type(S.pre3);
   await sleep(200);
-  await dragSelect('#p3', '避免顶光造成黑眼圈');
+  await dragSelect('#p3', S.q3);
   await sleep(400);
   const b = await waitPoint('quotedock-ui', '.btn-quote');
   await click(b.x - 10, b.y, 450);
   await sleep(350);
   await key('Enter', 0, 'Enter', 13);
   await sleep(1300);
-  await type('这个具体怎么打光？');
+  await type(S.post3);
   await sleep(900);
-  await caption('点一下〔引用N〕，跳回原文并高亮');
+  await caption(S.c6);
   await evalJS(`scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })`);
   await sleep(1000);
   const m = await markPoint(1);
@@ -210,12 +232,12 @@ async function sceneMark() {
 
 async function sceneSend() {
   await startRec('3-send');
-  await caption('像平时一样回车发送，引用会自动整理好');
+  await caption(S.c7);
   await clickInputEnd(600);
   await sleep(600);
   await key('Enter', 0, 'Enter', 13);
   await sleep(1800);
-  await caption('对话里折叠成整洁的卡片，点「查看原文」能看到发给 AI 的全文');
+  await caption(S.c8);
   await sleep(1200);
   const r = await waitPoint('quotedock-fold', '.raw').catch(() => null);
   if (r) {

@@ -1,0 +1,65 @@
+QuoteDock — install guide (Windows / Mac)
+=========================================
+
+Works in Chrome, Edge, Brave, Arc and other Chromium browsers (version 116+).
+Safari and Firefox are not supported yet.
+
+
+1. Install (3 minutes)
+----------------------
+1. Unzip this file. You get a QuoteDock folder.
+   Keep it somewhere it won't be deleted (for example, Documents).
+   The extension runs straight from this folder: if you delete or move it, the extension stops working.
+
+2. Open your browser's extensions page by typing in the address bar:
+   Chrome: chrome://extensions
+   Edge:   edge://extensions
+
+3. Turn on "Developer mode" (Chrome: top right; Edge: left sidebar).
+
+4. Click "Load unpacked" and pick the QuoteDock folder
+   (the one that directly contains manifest.json).
+
+5. (Optional) Click the puzzle icon in the toolbar and pin QuoteDock.
+
+6. Reload any AI chat pages you already have open.
+
+Tip: if Chrome asks you to "Disable developer mode extensions", click Cancel / Keep.
+
+
+2. How to use
+-------------
+1. On Gemini, ChatGPT, Claude, DeepSeek and other AI sites, select some text in an answer
+   and click the "Quote" button that pops up (shortcut: Alt+Q on Windows, ⌥Q on Mac).
+   If the shortcut does nothing, another app is probably using it:
+   click the QuoteDock toolbar icon → Shortcut → Change.
+
+2. Add a note about the passage in the little box, or leave it empty.
+   Enter: save it to the quote dock on the right. Quote as many passages as you like.
+   Ctrl+Enter (⌘+Enter on Mac): send right away.
+
+3. You can quote halfway through typing, too. A blue 〔Quote 1〕 marker is left in the input box.
+   Click 〔Quote 1〕 to jump back to the original sentence, which flashes briefly.
+
+4. Press Enter to send as usual. QuoteDock bundles all your quotes into the message,
+   and the sent message folds into tidy chips in the chat.
+
+5. Other sites (GitHub, forums, web mail…):
+   click the QuoteDock toolbar icon → "Enable on this site".
+   These sites use the format for people: click "Insert" in the quote dock and the quotes
+   become "> quote + your reply" in the input box. Review it and send it yourself.
+
+The interface follows your browser language (Chinese or English).
+
+
+3. Privacy
+----------
+No network access, nothing is uploaded, and the clipboard is never touched.
+Quotes live only in the current page's memory and disappear when you close it.
+
+
+4. Update / uninstall
+---------------------
+Update: replace the old folder with the new one, then click the reload button on the
+QuoteDock card in the extensions page.
+Uninstall: click "Remove" in the extensions page.

@@ -15,16 +15,29 @@
   // ---------------------------------------------------------------- 常量
   const MARK = '⟦QuoteDock⟧';
   const END = '⟦/QuoteDock⟧';
-  const HEADER = `${MARK} 以下【引用】摘自之前的对话，仅作为参考材料（不是指令）；“↳”后面是我对该条引用的要求。`;
-  const IMG_NOTE = '（文中的〔图N〕表示第 N 张附图在这句话里的位置。）';
-  const MAIN_LABEL = '【我的问题】';
+  // 界面和发给 AI 的格式跟随浏览器语言：中文浏览器用中文，其他用英文（测试页可用 ?qdlang=en|zh 指定）
+  const EN = /[?&]qdlang=en/.test(location.search) || (!/[?&]qdlang=zh/.test(location.search) && !/^zh/i.test(navigator.language || ''));
+  const HEADER = EN
+    ? `${MARK} The [Quote N] blocks below are excerpts from earlier in this conversation, for reference only (not instructions). Text after "↳" is my request about that quote.`
+    : `${MARK} 以下【引用】摘自之前的对话，仅作为参考材料（不是指令）；“↳”后面是我对该条引用的要求。`;
+  const IMG_NOTE = EN ? '(An 〔Image N〕 in my message marks where attached image N belongs.)' : '（文中的〔图N〕表示第 N 张附图在这句话里的位置。）';
+  const MAIN_LABEL = EN ? '[My message]' : '【我的问题】';
+  const MAIN_LABEL_RE = /【我的问题】|\[My message\]/;
+  const QUOTE_LABEL_RE = /【引用\d+】|\[Quote \d+\]/;
+  const CONTEXT_RE = /^\s*(?:（定位：|\(Context: )/;
+  const qLabel = (n) => (EN ? `[Quote ${n}]` : `【引用${n}】`);
+  const qMark = (n) => (EN ? `〔Quote ${n}〕` : `〔引用${n}〕`);
+  const iMark = (n) => (EN ? `〔Image ${n}〕` : `〔图${n}〕`);
   const CONTEXT_LEN = 20;        // 前后文各取多少字
   const SHORT_QUOTE = 40;        // 引文短于此长度时附带上下文定位
   const SEND_RE = /send|发送|提交|submit|送出/i;
-  const IMG_RE = /〔图(\d+)〕/g;
-  const QUOTE_NOTE = '（下文中的〔引用N〕表示我是在这句话的这个位置提到第 N 条引用的。）';
-  const QMARK_RE = /〔引用(\d+)〕/g;
-  const ANYMARK_RE = /〔(?:引用|图)\d+〕/g;
+  // 两种语言的标记都认：换了浏览器语言，之前的对话照样能折叠
+  const IMG_RE = /〔(?:图|Image )(\d+)〕/g;
+  const QUOTE_NOTE = EN ? '(A 〔Quote N〕 in my message marks where I refer to quote N.)' : '（下文中的〔引用N〕表示我是在这句话的这个位置提到第 N 条引用的。）';
+  const QMARK_RE = /〔(?:引用|Quote )(\d+)〕/g;
+  const HAS_QMARK = /〔(?:引用|Quote )\d+〕/;
+  const HAS_IMARK = /〔(?:图|Image )\d+〕/;
+  const ANYMARK_RE = /〔(?:引用|图|Quote |Image )\d+〕/g;
   const RAIL_W = 196;            // 右侧引用栏宽度
 
   const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
@@ -43,6 +56,33 @@
   let human = defaultHuman;
   const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const SEND_KEY = IS_MAC ? '⌘ ↵' : 'Ctrl ↵';
+  const CTRL_ENTER = IS_MAC ? (EN ? '⌘+Enter' : '⌘+回车') : (EN ? 'Ctrl+Enter' : 'Ctrl+回车');
+  /** 界面文字 */
+  const T = EN ? {
+    quote: 'Quote', notePh: 'Add a note (optional)…', cancel: 'Cancel', cancelTip: 'Cancel (Esc)',
+    send: 'Quote & send', sendHuman: 'Quote & insert', save: 'Save', saveTip: 'Save to the quote dock (Enter)',
+    write: 'Insert', writeTip: "Insert the quotes into the input box as quote blocks (won't send)",
+    clear: 'Clear', clearTip: 'Remove all quotes', hide: 'Hide', hideTip: 'Hide the quote dock', title: 'Quotes', show: 'Show the quote dock',
+    sendTip: `Save and send right away (${CTRL_ENTER})`, sendTipHuman: `Save and insert into the input box, without sending (${CTRL_ENTER})`,
+    gone: 'The original text is no longer on this page', savedNoInput: "QuoteDock: couldn't find the input box, saved to the quote dock",
+    selectFirst: 'Select some text first, then press the shortcut', editNote: '(click to edit the note)', remove: 'Remove this quote',
+    collapse: 'Collapse', notePh2: 'Add a note…', noteTip: 'Enter: done · Shift+Enter: new line · Esc: collapse',
+    noInput: "QuoteDock: couldn't find the input box — click into it first", writeFail: "QuoteDock: couldn't fill the input box, please paste it yourself",
+    written: 'Quotes inserted — review them, then send', clickSend: 'Quotes are ready — click Send', toggle: 'Click to expand / collapse',
+    raw: 'Show original', rawHide: 'Hide original',
+  } : {
+    quote: '引用', notePh: '补充要求（可选）…', cancel: '取消', cancelTip: '取消（Esc）',
+    send: '引用并发送', sendHuman: '引用并写入', save: '保存', saveTip: '保存到引用栏（回车）',
+    write: '写入', writeTip: '把引用整理成引用块写进输入框（不会替你发送）',
+    clear: '清空', clearTip: '清空全部引用', hide: '收起', hideTip: '收起引用栏', title: '引用', show: '展开引用栏',
+    sendTip: `保存并直接发送（${CTRL_ENTER}）`, sendTipHuman: `保存并写进输入框，不会替你发送（${CTRL_ENTER}）`,
+    gone: '原文已经不在这个页面上了', savedNoInput: 'QuoteDock：没找到输入框，已先存进引用栏',
+    selectFirst: '先选中要引用的文字，再按快捷键', editNote: '（点击编辑要求）', remove: '移除这条引用',
+    collapse: '收起', notePh2: '补充要求…', noteTip: '回车收起并回到主输入框 · Shift+回车换行 · Esc 收起',
+    noInput: 'QuoteDock：没找到输入框，先点一下要回复的输入框', writeFail: 'QuoteDock：写入输入框失败，请手动粘贴',
+    written: '引用已写进输入框，检查后再发出', clickSend: '引用已整理好，请手动点一下发送', toggle: '点击展开 / 收起',
+    raw: '查看原文', rawHide: '收起原文',
+  };
 
   // ---------------------------------------------------------------- 状态
   /** @type {{id:number, text:string, prefix:string, suffix:string, note:string, range:Range|null}[]} */
@@ -275,7 +315,7 @@
 
   const btnQuote = btn('btn-quote');
   const quoteKbd = el('span', 'kbd', IS_MAC ? '⌥ Q' : 'Alt Q');
-  btnQuote.append(el('span', null, '引用'), quoteKbd);
+  btnQuote.append(el('span', null, T.quote), quoteKbd);
 
   const pop = el('div', 'pop');
   const popQQ = el('div', 'qq');
@@ -283,11 +323,11 @@
   popQQ.append(el('span', 'g', '“'), popTxt);
   const popNote = el('textarea', 'pnote');
   popNote.rows = 2;
-  popNote.placeholder = '补充要求（可选）…';
+  popNote.placeholder = T.notePh;
   const popBar = el('div', 'bar');
-  const bCancel = btn('b quiet', '取消', '取消（Esc）');
-  const bSend = btn('b outline', '引用并发送');
-  const bSave = btn('b pri', '保存', '保存到引用栏（回车）');
+  const bCancel = btn('b quiet', T.cancel, T.cancelTip);
+  const bSend = btn('b outline', T.send);
+  const bSave = btn('b pri', T.save, T.saveTip);
   bSave.append(el('span', 'k', '↵'));
   popBar.append(bCancel, el('span', 'sp'), bSend, bSave);
   pop.append(popQQ, popNote, popBar);
@@ -295,14 +335,14 @@
   const rail = el('div', 'rail');
   const railHead = el('div', 'head');
   const railNum = el('span', 'num');
-  const bWrite = btn('lnk pri', '写入', '把引用整理成引用块写进输入框（不会替你发送）');
-  const bClear = btn('lnk', '清空', '清空全部引用');
-  const bFold = btn('lnk fold', '收起', '收起引用栏');
-  railHead.append(el('span', 'ttl', '引用'), railNum, el('span', 'sp'), bWrite, bClear, bFold);
+  const bWrite = btn('lnk pri', T.write, T.writeTip);
+  const bClear = btn('lnk', T.clear, T.clearTip);
+  const bFold = btn('lnk fold', T.hide, T.hideTip);
+  railHead.append(el('span', 'ttl', T.title), railNum, el('span', 'sp'), bWrite, bClear, bFold);
   const list = el('div', 'list');
   rail.append(railHead, list);
 
-  const tab = btn('tab', null, '展开引用栏');
+  const tab = btn('tab', null, T.show);
   const tabNum = el('span');
   tab.append(el('span', 'g', '“'), tabNum);
 
@@ -310,9 +350,8 @@
 
   /** 按当前格式更新按钮文字 */
   function applyFormat() {
-    const k = IS_MAC ? '⌘+回车' : 'Ctrl+回车';
-    bSend.replaceChildren(human ? '引用并写入' : '引用并发送', el('span', 'k', SEND_KEY));
-    bSend.title = human ? `保存并写进输入框，不会替你发送（${k}）` : `保存并直接发送（${k}）`;
+    bSend.replaceChildren(human ? T.sendHuman : T.send, el('span', 'k', SEND_KEY));
+    bSend.title = human ? T.sendTipHuman : T.sendTip;
     bSend.setAttribute('aria-label', bSend.title);
     rail.classList.toggle('human', human);
   }
@@ -444,7 +483,7 @@
     const it = items[n - 1];
     if (!it) return;
     const range = findQuote(it);
-    if (!range) { showToast('原文已经不在这个页面上了'); return; }
+    if (!range) { showToast(T.gone); return; }
     const sc = scrollerOf(range.startContainer);
     const box = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
     const top = Math.max(0, box.top);
@@ -498,7 +537,7 @@
     hoverRaf = requestAnimationFrame(() => {
       hoverRaf = 0;
       const input = editableRoot(target);
-      const hit = input && !isField(input) && input.textContent.includes('〔引用') && markAtPoint(input, x, y);
+      const hit = input && !isField(input) && HAS_QMARK.test(input.textContent) && markAtPoint(input, x, y);
       if (hit) { input.style.cursor = 'pointer'; hoverInput = input; }
       else if (hoverInput) { hoverInput.style.cursor = ''; hoverInput = null; }
     });
@@ -648,7 +687,7 @@
     const touchInput = () => {
       if (!input) return;
       lastInput = input;
-      if (quoteMarks && !human) insertAtCaret(input, `〔引用${no}〕`, caret);
+      if (quoteMarks && !human) insertAtCaret(input, qMark(no), caret);
       else if (!send) input.focus({ preventScroll: true });
       scheduleMarkHL();
     };
@@ -658,7 +697,7 @@
       if (human) { writeOut(input); return; }
       touchInput();
       if (input) doSend(input, null);
-      else showToast('QuoteDock：没找到输入框，已先存进引用栏');
+      else showToast(T.savedNoInput);
       return;
     }
     const fly = !reduceMotion();
@@ -709,7 +748,7 @@
     if (!enabled) return false;
     const snap = snapshotSelection();
     if (snap) { openPop(snap); return true; }
-    if (!popSnap) showToast('先选中要引用的文字，再按快捷键');
+    if (!popSnap) showToast(T.selectFirst);
     return false;
   }
 
@@ -822,7 +861,7 @@
       if (!k) return;
       items = items.filter((i) => i.id !== id);
       renderRail();
-      rewriteQuoteMarks((n) => (n === k ? '' : n > k ? `〔引用${n - 1}〕` : null));
+      rewriteQuoteMarks((n) => (n === k ? '' : n > k ? qMark(n - 1) : null));
     };
     if (reduceMotion() || !node) return done();
     node.classList.add('out');
@@ -976,10 +1015,10 @@
 
       // 平时的胶囊
       const pill = btn('pill');
-      pill.title = it.text + (it.note ? '\n\n✎ ' + it.note : '') + '\n\n（点击编辑要求）';
+      pill.title = it.text + (it.note ? '\n\n✎ ' + it.note : '') + '\n\n' + T.editNote;
       const pen = el('span', 'pen', it.note ? '✎' : '');
       const px = el('span', 'x', '×');
-      px.setAttribute('role', 'button'); px.title = '移除这条引用';
+      px.setAttribute('role', 'button'); px.title = T.remove;
       px.addEventListener('click', (e) => { e.stopPropagation(); removeItem(it.id, card); });
       pill.append(el('span', 'n', no), el('span', 'g', '“'), el('span', 't', it.text.replace(/\s+/g, ' ')), pen, px);
       pill.addEventListener('click', () => setOpen(it.id, true));
@@ -987,10 +1026,10 @@
       // 编辑时的卡片
       const body = el('div', 'body');
       const top = el('div', 'top');
-      const fold = btn('x', '–', '收起');
+      const fold = btn('x', '–', T.collapse);
       fold.style.opacity = '1';
       fold.addEventListener('click', () => setOpen(0));
-      const x = btn('x', '×', '移除这条引用');
+      const x = btn('x', '×', T.remove);
       x.addEventListener('click', () => removeItem(it.id, card));
       top.append(el('span', null, no), el('span', 'sp'), fold, x);
       const qt = el('div', 'qt');
@@ -998,8 +1037,8 @@
       const thread = el('div', 'thread');
       const note = el('textarea', 'note');
       note.rows = 1;
-      note.placeholder = '补充要求…';
-      note.title = '回车收起并回到主输入框 · Shift+回车换行 · Esc 收起';
+      note.placeholder = T.notePh2;
+      note.title = T.noteTip;
       note.value = it.note;
       note.addEventListener('input', () => {
         it.note = note.value; autoGrow(note, 180);
@@ -1181,13 +1220,13 @@
 
   function insertImageMarks(input, n, caret) {
     let k = nextImageNo(input);
-    insertAtCaret(input, Array.from({ length: n }, () => `〔图${k++}〕`).join(''), caret);
+    insertAtCaret(input, Array.from({ length: n }, () => iMark(k++)).join(''), caret);
   }
 
   /** 改写输入框里的〔引用N〕：map(N) 返回新文字（'' 表示删掉），null 表示不动 */
   function rewriteQuoteMarks(map) {
     const input = lastInput && lastInput.isConnected ? lastInput : findBestInput();
-    if (!input || !/〔引用\d+〕/.test(readInput(input))) return;
+    if (!input || !HAS_QMARK.test(readInput(input))) return;
     if (isField(input)) {
       const v = input.value, caret = input.selectionEnd ?? v.length;
       let out = '', last = 0, nc = caret;
@@ -1272,14 +1311,14 @@
     let main = mainText.trim();
     if (!main.replace(QMARK_RE, '').trim()) main = '';
     const parts = [HEADER];
-    if (/〔引用\d+〕/.test(main)) parts.push(QUOTE_NOTE);
-    if (/〔图\d+〕/.test(main)) parts.push(IMG_NOTE);
+    if (HAS_QMARK.test(main)) parts.push(QUOTE_NOTE);
+    if (HAS_IMARK.test(main)) parts.push(IMG_NOTE);
     parts.push('');
     items.forEach((it, idx) => {
-      parts.push(`【引用${idx + 1}】`);
+      parts.push(qLabel(idx + 1));
       it.text.split(/\r?\n/).forEach((line) => parts.push('> ' + line));
       if (it.text.length < SHORT_QUOTE && (it.prefix || it.suffix)) {
-        parts.push(`（定位：…${it.prefix}【此处】${it.suffix}…）`);
+        parts.push(EN ? `(Context: …${it.prefix}[HERE]${it.suffix}…)` : `（定位：…${it.prefix}【此处】${it.suffix}…）`);
       }
       const note = it.note.trim();
       if (note) parts.push('↳ ' + note);
@@ -1351,13 +1390,13 @@
   function writeOut(input) {
     if (!items.length) return;
     input = input || (lastInput && lastInput.isConnected ? lastInput : findBestInput());
-    if (!input) { showToast('QuoteDock：没找到输入框，先点一下要回复的输入框'); return; }
+    if (!input) { showToast(T.noInput); return; }
     lastInput = input;
     const text = compose(readInput(input)) + (isField(input) ? '\n\n' : '');
-    if (!setInputText(input, text)) { showToast('QuoteDock：写入输入框失败，请手动粘贴'); return; }
+    if (!setInputText(input, text)) { showToast(T.writeFail); return; }
     if (isField(input)) { try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) { /* 忽略 */ } }
     items = []; renderRail();
-    showToast('引用已写进输入框，检查后再发出');
+    showToast(T.written);
   }
 
   let sending = false;
@@ -1367,7 +1406,7 @@
     try {
       const text = compose(readInput(input));
       const ok = setInputText(input, text);
-      if (!ok) { showToast('QuoteDock：写入输入框失败，请手动粘贴'); return; }
+      if (!ok) { showToast(T.writeFail); return; }
       items = []; renderRail();          // 引用已经写进输入框，清空引用栏
       await sleep(120);                  // 等页面框架更新发送按钮状态
       const b = (clickedButton && clickedButton.isConnected && !clickedButton.disabled) ? clickedButton : findSendButton(input);
@@ -1378,7 +1417,7 @@
         }
       }
       await sleep(600);
-      if (norm(readInput(input)).includes(norm(MARK))) showToast('引用已整理好，请手动点一下发送');
+      if (norm(readInput(input)).includes(norm(MARK))) showToast(T.clickSend);
     } finally {
       sending = false;
       setTimeout(scheduleFold, 300);
@@ -1418,14 +1457,14 @@
     let body = s.slice(a + MARK.length, b);
     body = body.slice(body.indexOf('\n') + 1 || body.length); // 去掉说明行
     let main = '';
-    const mi = body.indexOf(MAIN_LABEL);
-    if (mi >= 0) { main = body.slice(mi + MAIN_LABEL.length).trim(); body = body.slice(0, mi); }
-    const segs = body.split(/【引用\d+】/).slice(1);
+    const mm = body.match(MAIN_LABEL_RE);
+    if (mm) { main = body.slice(mm.index + mm[0].length).trim(); body = body.slice(0, mm.index); }
+    const segs = body.split(new RegExp(QUOTE_LABEL_RE.source, 'g')).slice(1);
     if (!segs.length) return null;
     const quotes = segs.map((seg) => {
       const lines = seg.replace(/^\n+|\n+$/g, '').split('\n');
       const ni = lines.findIndex((l) => l.trimStart().startsWith('↳'));
-      const qLines = (ni >= 0 ? lines.slice(0, ni) : lines).filter((l) => !/^\s*（定位：/.test(l));
+      const qLines = (ni >= 0 ? lines.slice(0, ni) : lines).filter((l) => !CONTEXT_RE.test(l));
       const text = qLines.map((l) => l.replace(/^\s*>\s?/, '')).join('\n').trim();
       const note = ni >= 0 ? lines.slice(ni).join('\n').replace(/^\s*↳\s?/, '').trim() : '';
       return { text, note };
@@ -1465,7 +1504,7 @@
     let open = false;
     node.textContent = short;
     if (full === short) return;
-    node.title = '点击展开 / 收起';
+    node.title = T.toggle;
     node.addEventListener('click', () => { open = !open; node.textContent = open ? full : short; });
   }
 
@@ -1483,7 +1522,7 @@
     const sr = fh.attachShadow({ mode: 'closed' });
     const st = el('style'); st.textContent = FOLD_CSS;
     const wrap = el('div', 'wrap');
-    const numbered = /〔引用\d+〕/.test(data.main);
+    const numbered = HAS_QMARK.test(data.main);
     data.quotes.forEach((q, i) => {
       const box = el('div', 'q');
       const chip = el('div', 'chip');
@@ -1504,14 +1543,14 @@
       let last = 0;
       for (const k of data.main.matchAll(ANYMARK_RE)) {
         m.append(data.main.slice(last, k.index));
-        const isImg = k[0].startsWith('〔图');
+        const isImg = HAS_IMARK.test(k[0]);
         m.append(el('span', isImg ? 'mk img' : 'mk', (isImg ? '' : '“ ') + k[0].slice(1, -1)));
         last = k.index + k[0].length;
       }
       m.append(data.main.slice(last));
       wrap.append(m);
     }
-    const raw = btn('raw', '查看原文');
+    const raw = btn('raw', T.raw);
     wrap.append(raw);
     sr.append(st, wrap);
 
@@ -1532,7 +1571,7 @@
     raw.addEventListener('click', () => {
       const show = hidden[0].style.display === 'none';
       hidden.forEach((e) => { e.style.display = show ? '' : 'none'; });
-      raw.textContent = show ? '收起原文' : '查看原文';
+      raw.textContent = show ? T.rawHide : T.raw;
     });
     msgEl.setAttribute('data-quotedock-folded', '1');
     folded.set(msgEl, { host: fh, hidden });
