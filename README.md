@@ -4,11 +4,19 @@
 
 **Quote multiple passages in any AI chat, each with its own instruction.** Sent messages fold into tidy quote chips.
 
-![选中文字 → 写要求](docs/popover.png)
+## 怎么用
 
-![引用栏与输入框里的〔引用N〕占位](docs/rail.png)
+**① 选中回答里的一句话，点「引用」，写下对这句话的要求。可以连续引用好几段。**
 
-![发送后折叠的对话](docs/folded.png)
+![划词引用](docs/1-quote.gif)
+
+**② 打字打到一半也能引用，输入框里会留下〔引用N〕；点一下它就跳回原文。**
+
+![〔引用N〕占位与跳回原文](docs/2-inline.gif)
+
+**③ 像平时一样回车发送，引用自动整理好，对话里折叠成整洁的卡片。**
+
+![发送后自动折叠](docs/3-send.gif)
 
 ## 功能
 
@@ -74,6 +82,7 @@
 
 ```bash
 node test/e2e.mjs          # 端到端测试（Node 22+，用本机 Edge 无头模式，零依赖）
+node scripts/record-demo.mjs && python scripts/make-gif.py   # 重录 README 里的动图（需要 Pillow）
 python scripts/pack.py     # 打包成 dist/QuoteDock-<版本>.zip
 python scripts/make_icons.py   # 重新生成图标（需要 Pillow）
 ```
