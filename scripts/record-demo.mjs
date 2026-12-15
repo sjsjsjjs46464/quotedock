@@ -10,9 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LANG = process.argv[2] === 'zh' ? 'zh' : 'en';
-const outDir = join(root, 'dist', 'rec', LANG);
+const outDir = process.env.QD_REC_OUT || join(root, 'dist', 'rec', LANG);
 const browser = process.argv[3] || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const W = 1280, H = 700, PORT = 9335;
+const W = 1280, H = Number(process.env.QD_H) || 700, PORT = 9335;   // 商店截图要 1280×800：QD_H=800
 const profile = mkdtempSync(join(process.env.QD_TMP || tmpdir(), 'qd-rec-'));
 // 无头窗口的边框占 30×95，第一次在 textarea 里打字后 Edge 还会多出一条 34px 的提示栏：窗口开大一点，让网页区域正好是 W×H；关掉翻译等提示条，免得录到一半网页区域变小
 const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
