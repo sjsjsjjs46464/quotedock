@@ -146,6 +146,33 @@ async function runMode(mode) {
   check('宽窗口：引用栏在输入框右侧展开', st.wide && st.rail && !st.tab, JSON.stringify(st));
   check('第 2 条占位接在后面', (await inputText()) === '这里说的〔引用1〕〔引用2〕', await inputText());
   if (mode === 'ce') check('输入框里的占位显示为蓝色标签', await evalJS(`CSS.highlights.has('quotedock-mark') && CSS.highlights.get('quotedock-mark').size === 2`));
+  if (mode === 'ce') {
+    // 3a) 点输入框里的〔引用1〕：原文在屏幕上 → 不滚动，只闪一下
+    const markPos = () => evalJS(`(() => {
+      const i = document.getElementById('input'), t = [...i.childNodes].map(function f(n) { return n.nodeType === 3 ? [n] : [...n.childNodes].flatMap(f); }).flat()
+        .find((n) => n.nodeValue.includes('〔引用1〕'));
+      const k = t.nodeValue.indexOf('〔引用1〕'), r = document.createRange(); r.setStart(t, k + 1); r.setEnd(t, k + 3);
+      const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+    })()`);
+    const y0 = await evalJS('scrollY');
+    let mp = await markPos();
+    await click(mp.x, mp.y);
+    await sleep(250);
+    check('点〔引用1〕：原文在屏幕上时不滚动、原文闪一下', (await evalJS('scrollY')) === y0 && await evalJS(`CSS.highlights.has('quotedock-flash')`));
+    await sleep(2000);
+    check('高亮过一会儿自动消失', !(await evalJS(`CSS.highlights.has('quotedock-flash')`)));
+    // 3a') 把原文挤到屏幕外，再点 → 平滑滚过去后再闪
+    await evalJS(`(() => { const d = document.createElement('div'); d.id = 'spacer'; d.style.height = '2400px'; document.getElementById('ai1').before(d); scrollTo(0, 0); })()`);
+    await sleep(100);
+    mp = await markPos();
+    await click(mp.x, mp.y);
+    await sleep(1100);
+    const vis = await evalJS(`(() => { const r = document.querySelector('#ai1 p').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight - 100; })()`);
+    check('点〔引用1〕：原文不在屏幕上时滚过去并闪一下', vis && await evalJS(`CSS.highlights.has('quotedock-flash')`), 'scrollY=' + await evalJS('scrollY'));
+    await shot('ce-jump');
+    await evalJS(`document.getElementById('spacer').remove(); scrollTo(0, 0)`);
+    await sleep(1800);
+  }
   check('回答里被引用的句子已高亮', await evalJS(`CSS.highlights.has('quotedock') && CSS.highlights.get('quotedock').size === 2`));
   const cards = await shadowQuery('quotedock-ui', '.card');
   check('右侧引用栏有 2 张卡片', cards.filter((c) => !c.hidden).length === 2);

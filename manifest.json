@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QuoteDock",
   "short_name": "QuoteDock",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "多条引用：在 AI 对话中选中文字即可引用多段内容，每条可写要求，发送后对话记录自动折叠得干净整洁。",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "scripting", "activeTab"],

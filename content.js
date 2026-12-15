@@ -372,6 +372,138 @@
   const scheduleMarkHL = () => { if (!markRaf) markRaf = requestAnimationFrame(() => { markRaf = 0; syncMarkHighlight(); }); };
   document.addEventListener('input', scheduleMarkHL, true);
 
+  // ---------------------------------------------------------------- 点输入框里的〔引用N〕→ 回到原文
+  const flashStyle = document.createElement('style');
+  if (HL) (document.head || document.documentElement).appendChild(flashStyle);
+  let flashRaf = 0;
+
+  /** 原文闪一下：快速亮起 → 停一会儿 → 慢慢淡出。::highlight 不支持 transition，所以逐帧改透明度 */
+  function flashRange(range) {
+    if (!HL) return;
+    cancelAnimationFrame(flashRaf);
+    const hl = new Highlight(range);
+    hl.priority = 1;
+    HL.set('quotedock-flash', hl);
+    const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const rgb = dark ? '110,145,255' : '61,108,240', peak = dark ? 0.42 : 0.3;
+    const IN = 160, HOLD = 700, OUT = 900, t0 = performance.now();
+    const step = (now) => {
+      const t = Math.max(0, now - t0);   // rAF 的时间戳可能略早于 t0
+      if (t >= IN + HOLD + OUT) { HL.delete('quotedock-flash'); flashStyle.textContent = ''; return; }
+      let a;
+      if (t < IN) a = 0.15 + 0.85 * (1 - (1 - t / IN) ** 3);          // 亮起：先快后慢
+      else if (t < IN + HOLD) a = 1;
+      else { const k = (t - IN - HOLD) / OUT; a = 1 - k * k * (3 - 2 * k); }  // 淡出：平滑收尾
+      flashStyle.textContent = `::highlight(quotedock-flash){background-color:rgba(${rgb},${(peak * a).toFixed(3)})}`;
+      flashRaf = requestAnimationFrame(step);
+    };
+    flashRaf = requestAnimationFrame(step);
+  }
+
+  const rangeAlive = (r) => r && r.startContainer.isConnected && r.endContainer.isConnected && !r.collapsed && r.toString().trim();
+
+  /** 网页重绘过回答（Gemini 会这样），原来的位置失效了：按「前文 + 引文」在页面里重新找（忽略空白） */
+  function findQuote(it) {
+    if (rangeAlive(it.range)) return it.range;
+    const nodes = [], offs = [];
+    let all = '';
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (!n.parentElement || editableRoot(n.parentElement) || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(n.parentElement.tagName)
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let t = w.nextNode(); t; t = w.nextNode()) {
+      const v = t.nodeValue;
+      for (let k = 0; k < v.length; k++) if (!/\s/.test(v[k])) { all += v[k]; nodes.push(t); offs.push(k); }
+    }
+    const strip = (x) => (x || '').replace(/\s+/g, '');
+    const text = strip(it.text), pre = strip(it.prefix);
+    if (!text) return null;
+    // 引用一定出现在引用它的消息之前，所以取第一处
+    let i = pre ? all.indexOf(pre + text) : -1;
+    i = i >= 0 ? i + pre.length : all.indexOf(text);
+    if (i < 0) return null;
+    const j = i + text.length - 1;
+    const r = document.createRange();
+    r.setStart(nodes[i], offs[i]);
+    r.setEnd(nodes[j], offs[j] + 1);
+    it.range = r;
+    syncHighlight();
+    return r;
+  }
+
+  function scrollerOf(node) {
+    for (let e = node.nodeType === 1 ? node : node.parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+      const o = getComputedStyle(e).overflowY;
+      if ((o === 'auto' || o === 'scroll' || o === 'overlay') && e.scrollHeight > e.clientHeight + 1) return e;
+    }
+    return null;
+  }
+
+  /** 回到第 n 条引用的原文：已经在屏幕上就不动，只闪一下；不在就平滑滚过去，停稳后再闪 */
+  function jumpToQuote(n, input) {
+    const it = items[n - 1];
+    if (!it) return;
+    const range = findQuote(it);
+    if (!range) { showToast('原文已经不在这个页面上了'); return; }
+    const sc = scrollerOf(range.startContainer);
+    const box = sc ? sc.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const top = Math.max(0, box.top);
+    let bottom = Math.min(window.innerHeight, box.bottom);
+    // 输入框通常浮在对话区底部，被它挡住的部分不算「在屏幕上」
+    const ib = input ? visualBox(input) : null;
+    if (ib && ib.top > top + 80 && ib.top < bottom) bottom = ib.top;
+    const r = range.getBoundingClientRect();
+    if (r.top >= top + 4 && r.bottom <= bottom - 4) { flashRange(range); return; }
+    const h = bottom - top;
+    const delta = r.height < h - 48 ? (r.top + r.height / 2) - (top + h * 0.4) : r.top - top - 24;
+    const target = sc || window;
+    let done = false;
+    const go = () => { if (done) return; done = true; target.removeEventListener('scrollend', go); flashRange(range); };
+    target.addEventListener('scrollend', go);
+    setTimeout(go, 900);
+    target.scrollBy({ top: delta, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }
+
+  /** 鼠标位置落在输入框里的哪个〔引用N〕上（只有 contenteditable 能精确判断） */
+  function markAtPoint(input, x, y) {
+    for (const m of marksIn(input, QMARK_RE)) {
+      const r = document.createRange(); r.setStart(m.node, m.start); r.setEnd(m.node, m.end);
+      for (const b of r.getClientRects()) if (x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1) return m.n;
+    }
+    return 0;
+  }
+  /** textarea：看光标是不是落在某个〔引用N〕中间 */
+  function markAtCaret(input) {
+    const pos = input.selectionStart;
+    if (pos == null || pos !== input.selectionEnd) return 0;
+    for (const m of input.value.matchAll(QMARK_RE)) if (m.index < pos && pos < m.index + m[0].length) return Number(m[1]);
+    return 0;
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!enabled || !items.length || e.button !== 0 || e.composedPath().includes(host)) return;
+    const input = editableRoot(e.target);
+    if (!input) return;
+    let n = 0;
+    if (isField(input)) n = markAtCaret(input);
+    else if (window.getSelection().isCollapsed) n = markAtPoint(input, e.clientX, e.clientY);
+    if (n) jumpToQuote(n, input);
+  }, true);
+
+  // 鼠标移到〔引用N〕上时变成小手，提示可以点
+  let hoverRaf = 0, hoverInput = null;
+  document.addEventListener('mousemove', (e) => {
+    if (hoverRaf || !enabled || !items.length) return;
+    const { target, clientX: x, clientY: y } = e;
+    hoverRaf = requestAnimationFrame(() => {
+      hoverRaf = 0;
+      const input = editableRoot(target);
+      const hit = input && !isField(input) && input.textContent.includes('〔引用') && markAtPoint(input, x, y);
+      if (hit) { input.style.cursor = 'pointer'; hoverInput = input; }
+      else if (hoverInput) { hoverInput.style.cursor = ''; hoverInput = null; }
+    });
+  }, { capture: true, passive: true });
+
   // ---------------------------------------------------------------- 划词 → 「引用」按钮
   let pending = null; // 当前选区快照
 
