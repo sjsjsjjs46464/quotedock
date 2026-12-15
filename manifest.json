@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "QuoteDock",
+  "short_name": "QuoteDock",
+  "version": "0.2.1",
+  "description": "多条引用：在 AI 对话中选中文字即可引用多段内容，每条可写要求，发送后对话记录自动折叠得干净整洁。",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "QuoteDock",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "commands": {
+    "quote": {
+      "suggested_key": { "default": "Alt+Q", "mac": "Alt+Q" },
+      "description": "引用选中的文字"
+    }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gemini.google.com/*",
+        "https://aistudio.google.com/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://www.kimi.com/*",
+        "https://kimi.moonshot.cn/*",
+        "https://www.doubao.com/*",
+        "https://yuanbao.tencent.com/*",
+        "https://www.tongyi.com/*",
+        "https://chat.qwen.ai/*",
+        "https://grok.com/*",
+        "https://copilot.microsoft.com/*",
+        "https://www.perplexity.ai/*",
+        "https://poe.com/*",
+        "https://chat.mistral.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

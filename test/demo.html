@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>QuoteDock 测试页</title>
+<style>
+  body { margin: 0; font: 15px/1.6 system-ui, "Microsoft YaHei", sans-serif; background: #f8fafc; }
+  #log { max-width: 760px; margin: 0 auto; padding: 20px 20px 200px; }
+  .ai { background: #fff; padding: 12px 16px; border-radius: 10px; margin: 12px 0; }
+  .user { background: #e2e8f0; padding: 10px 14px; border-radius: 10px; margin: 12px 0 12px 120px; }
+  .user p { margin: 0; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px; background: #f8fafc; }
+  .box { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; background: #fff; border: 1px solid #cbd5e1; border-radius: 16px; padding: 10px; }
+  #input { flex: 1; min-height: 40px; max-height: 160px; overflow: auto; border: none; outline: none; font: inherit; resize: none; }
+  #send { padding: 8px 14px; border: none; border-radius: 10px; background: #0f172a; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="log">
+  <div class="ai" id="ai1">
+    <p>光圈决定进光量和景深：光圈越大（f 值越小），背景虚化越明显。</p>
+    <p>快门速度决定画面是否冻结运动，手持拍摄一般不慢于 1/焦距 秒。</p>
+    <p>ISO 越高画面越亮，但噪点也越多，夜景建议配合三脚架使用低 ISO。</p>
+  </div>
+</div>
+<div class="bar"><div class="box" id="box"></div></div>
+<script>
+  // ?mode=textarea | ce
+  const mode = new URLSearchParams(location.search).get('mode') || 'textarea';
+  const box = document.getElementById('box');
+  const input = document.createElement(mode === 'ce' ? 'div' : 'textarea');
+  input.id = 'input';
+  if (mode === 'ce') input.contentEditable = 'true';
+  else input.placeholder = '给 AI 发消息';
+  const send = document.createElement('button');
+  send.id = 'send'; send.textContent = '发送'; send.setAttribute('aria-label', '发送消息');
+  box.append(input, send);
+
+  const read = () => (mode === 'ce' ? input.innerText : input.value);
+  function doSend() {
+    const text = read().trim();
+    if (!text) return;
+    const msg = document.createElement('div');
+    msg.className = 'user';
+    for (const line of text.split('\n')) { const p = document.createElement('p'); p.textContent = line || '​'; msg.append(p); }
+    document.getElementById('log').append(msg);
+    if (mode === 'ce') input.textContent = ''; else input.value = '';
+    window.__sent = (window.__sent || []).concat(text);
+    const ai = document.createElement('div'); ai.className = 'ai'; ai.textContent = '（模拟 AI 回复）收到。';
+    document.getElementById('log').append(ai);
+  }
+  send.addEventListener('click', doSend);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } });
+</script>
+<script src="../content.js"></script>
+</body>
+</html>

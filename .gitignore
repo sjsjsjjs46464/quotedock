@@ -1,0 +1,4 @@
+test/shot-*.png
+*.zip
+node_modules/
+dist/

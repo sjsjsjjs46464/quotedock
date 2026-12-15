@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 280px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; color: #1e293b; }
+  h1 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 6px; }
+  h1 img { width: 20px; height: 20px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; }
+  .site { padding: 8px 10px; border-radius: 8px; background: #f1f5f9; margin: 10px 0; word-break: break-all; }
+  .site b { display: block; margin-bottom: 4px; }
+  .fmt { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #64748b; }
+  .fmt select { font: inherit; font-size: 12px; padding: 4px 6px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; }
+  button { border: none; border-radius: 6px; padding: 6px 10px; cursor: pointer; background: #2563eb; color: #fff; font-size: 13px; }
+  button.ghost { background: #e2e8f0; color: #1e293b; }
+  .muted { color: #64748b; font-size: 12px; }
+  ul { margin: 4px 0 0; padding-left: 18px; }
+  li { margin: 2px 0; }
+  li button { padding: 1px 6px; font-size: 11px; margin-left: 4px; }
+  kbd { font: 12px ui-monospace, Consolas, monospace; padding: 2px 6px; border-radius: 5px; background: #f1f5f9; border: 1px solid #e2e8f0; }
+  #editKeys { padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0f172a; color: #e2e8f0; }
+    .site { background: #1e293b; }
+    button.ghost { background: #334155; color: #e2e8f0; }
+    kbd { background: #1e293b; border-color: #334155; }
+    .fmt select { background: #0f172a; color: #e2e8f0; border-color: #334155; }
+  }
+</style>
+</head>
+<body>
+  <h1><img src="icons/icon32.png" alt="">QuoteDock</h1>
+  <div class="row"><span>启用引用功能</span><input type="checkbox" id="enabled"></div>
+  <div class="row"><span title="打字打到一半引用时，在光标处留一个〔引用1〕，让 AI 知道你在这句话的哪里提到了哪条引用">引用位置标记〔引用N〕</span><input type="checkbox" id="quoteMarks"></div>
+  <div class="row"><span title="粘贴/拖入图片时，在光标处插入〔图1〕〔图2〕，让 AI 知道图插在句子哪里">插图位置标记〔图N〕</span><input type="checkbox" id="imgMarks"></div>
+  <div class="row"><span>快捷键</span><span><kbd id="shortcut">—</kbd> <button class="ghost" id="editKeys">修改</button></span></div>
+  <div class="site" id="site"></div>
+  <div id="userSites"></div>
+  <p class="muted">用法：选中文字 → 点「引用」或按快捷键 → 在弹出的小框里写要求（可选），回车保存到右侧引用栏、Ctrl+回车（Mac：⌘+回车）直接发送。可连续引用多条，发送时自动整理。在 GitHub、论坛等「给人看」的网站上，点引用栏的「写入」把引用整理进输入框，由你自己检查后发出。</p>
+  <script src="popup.js"></script>
+</body>
+</html>
