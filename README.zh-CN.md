@@ -1,8 +1,12 @@
 # QuoteDock ❝
 
+[![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
+
 [English](README.md) · **简体中文**
 
 **在 AI 对话里一次引用多段内容，每段都能单独写要求。** 发送后对话记录自动折叠，干净整洁。
+
+**[⬇ 下载最新版](https://github.com/sjsjsjjs46464/quotedock/releases/latest)** · 支持 Gemini、ChatGPT、Claude、DeepSeek 等
 
 ## 怎么用
 
@@ -98,3 +102,7 @@ python scripts/make_icons.py   # 重新生成图标（需要 Pillow）
 ## License
 
 MIT
+
+---
+
+⭐ 觉得好用的话点个 Star，能让更多人看到它。

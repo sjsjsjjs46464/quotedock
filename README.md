@@ -1,8 +1,12 @@
 # QuoteDock ❝
 
+[![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
+
 **English** · [简体中文](README.zh-CN.md)
 
 **Quote multiple passages in any AI chat, each with its own note.** Sent messages fold into tidy quote chips, so your chat history stays clean.
+
+**[⬇ Download the latest release](https://github.com/sjsjsjjs46464/quotedock/releases/latest)** · works with Gemini, ChatGPT, Claude, DeepSeek and more
 
 ## How it works
 
@@ -98,3 +102,7 @@ python scripts/make_icons.py   # regenerate the icons (needs Pillow)
 ## License
 
 MIT
+
+---
+
+⭐ If it saves you time, a star helps other people find it.
