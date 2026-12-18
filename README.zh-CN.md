@@ -1,12 +1,12 @@
 # QuoteDock ❝
 
-[![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
+[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-install-0078D7?logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg) [![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
 
 [English](README.md) · **简体中文**
 
 **在 AI 对话里一次引用多段内容，每段都能单独写要求。** 发送后对话记录自动折叠，干净整洁。
 
-**[⬇ 下载最新版](https://github.com/sjsjsjjs46464/quotedock/releases/latest)** · 支持 Gemini、ChatGPT、Claude、DeepSeek 等
+**[⬇ 从 Edge 商店一键安装](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg)** · 或[下载压缩包](https://github.com/sjsjsjjs46464/quotedock/releases/latest) · 支持 Gemini、ChatGPT、Claude、DeepSeek 等
 
 ## 怎么用
 
@@ -32,6 +32,8 @@
 - **给人看的格式**：GitHub、论坛、网页邮箱等网站，引用整理成普通的 `> 原文` 引用块，点引用栏的「写入」放进输入框，不加标记、不替你发送。
 
 ## 安装
+
+**Edge：**直接在 [Edge 商店](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg) 一键安装。其他 Chromium 浏览器（或想手动安装）：
 
 支持 Chrome、Edge、Brave、Arc 等 Chromium 内核浏览器（116+），Windows / Mac 通用。
 

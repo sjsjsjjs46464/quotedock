@@ -1,12 +1,12 @@
 # QuoteDock ❝
 
-[![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
+[![Edge Add-ons](https://img.shields.io/badge/Edge%20Add--ons-install-0078D7?logo=microsoftedge&logoColor=white)](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg) [![Release](https://img.shields.io/github/v/release/sjsjsjjs46464/quotedock?label=release)](https://github.com/sjsjsjjs46464/quotedock/releases/latest) [![Downloads](https://img.shields.io/github/downloads/sjsjsjjs46464/quotedock/total)](https://github.com/sjsjsjjs46464/quotedock/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Edge%20%7C%20Brave-lightgrey) [![Stars](https://img.shields.io/github/stars/sjsjsjjs46464/quotedock?style=social)](https://github.com/sjsjsjjs46464/quotedock/stargazers)
 
 **English** · [简体中文](README.zh-CN.md)
 
 **Quote multiple passages in any AI chat, each with its own note.** Sent messages fold into tidy quote chips, so your chat history stays clean.
 
-**[⬇ Download the latest release](https://github.com/sjsjsjjs46464/quotedock/releases/latest)** · works with Gemini, ChatGPT, Claude, DeepSeek and more
+**[⬇ Get it on Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg)** (one click) · or [download the zip](https://github.com/sjsjsjjs46464/quotedock/releases/latest) · works with Gemini, ChatGPT, Claude, DeepSeek and more
 
 ## How it works
 
@@ -32,6 +32,8 @@
 - **Format for people**: on GitHub, forums, web mail and similar sites, quotes become plain `> quote` blocks. Click “Insert” in the quote dock to put them into the input box. No markers, and it never sends for you.
 
 ## Install
+
+**Edge:** install from [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/quotedock/mngooajgfjbebbpcoioglfihkpcnnomg) in one click. Other Chromium browsers (or if you prefer a manual install):
 
 Works in Chrome, Edge, Brave, Arc and other Chromium browsers (116+), on Windows and Mac.
 
